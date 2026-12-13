@@ -276,13 +276,15 @@ export default function Areas() {
         ) : null}
 
         {areas.some((a) => a.boundary) && (
-          <Link
+          <a
             href="/areas/print"
+            target="_blank"
+            rel="noopener noreferrer"
             className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary-hover"
           >
             <Printer size={14} aria-hidden="true" />
             Als Plakat drucken (DIN A0)
-          </Link>
+          </a>
         )}
 
         {areas.some((a) => a.boundary) && (
