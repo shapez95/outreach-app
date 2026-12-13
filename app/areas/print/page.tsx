@@ -119,17 +119,17 @@ export default function AreasPrint() {
 
   return (
     <div className="print-poster flex min-h-dvh flex-col bg-white">
-      <div className="no-print flex items-center justify-between border-b border-border bg-card px-4 py-3">
+      <div className="no-print flex flex-col gap-3 border-b border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <Link href="/areas" className="flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary-hover">
           <ArrowLeft size={16} aria-hidden="true" />
           Zurück zu Gebiete & Karte
         </Link>
-        <div className="text-right text-xs text-muted-foreground">
-          <p>Im Druckdialog als Papiergröße &quot;A0&quot; (oder &quot;Als PDF speichern&quot;) wählen.</p>
-        </div>
+        <p className="text-xs text-muted-foreground sm:text-right">
+          Im Druckdialog als Papiergröße &quot;A0&quot; (oder &quot;Als PDF speichern&quot;) wählen.
+        </p>
         <button
           onClick={() => window.print()}
-          className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
+          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover sm:w-auto"
         >
           <Printer size={18} aria-hidden="true" />
           Drucken

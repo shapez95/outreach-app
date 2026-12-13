@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { Session } from '@supabase/supabase-js'
-import { Trophy, PaperPlaneTilt } from '@phosphor-icons/react'
+import { Trophy, PaperPlaneTilt, Pencil } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
 
 type Organization = {
   id: string
   name: string
+  flyer_stock: number
 }
 
 type Membership = {
@@ -34,6 +35,9 @@ export default function Home() {
   const [issueMemberId, setIssueMemberId] = useState('')
   const [issueAmount, setIssueAmount] = useState('')
   const [issueMessage, setIssueMessage] = useState('')
+  const [editingStock, setEditingStock] = useState(false)
+  const [stockInput, setStockInput] = useState('')
+  const [stockMessage, setStockMessage] = useState('')
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -74,7 +78,7 @@ export default function Home() {
 
     const { data: membershipData } = await supabase
       .from('memberships')
-      .select('role, organizations(id, name)')
+      .select('role, organizations(id, name, flyer_stock)')
       .eq('profile_id', session.user.id)
       .order('created_at', { ascending: true })
 
@@ -103,19 +107,56 @@ export default function Home() {
     e.preventDefault()
     if (!organization || !issueMemberId || !issueAmount) return
 
+    const amount = Number(issueAmount)
+    if (amount > organization.flyer_stock) {
+      setIssueMessage(`Fehler: Nur noch ${organization.flyer_stock} Flyer im Gesamtbestand.`)
+      return
+    }
+
     const { error } = await supabase.from('flyer_issuances').insert({
       org_id: organization.id,
       profile_id: issueMemberId,
-      amount: Number(issueAmount),
+      amount,
       issued_by: session?.user.id,
     })
 
     if (error) {
       setIssueMessage('Fehler: ' + error.message)
+      return
+    }
+
+    const newStock = organization.flyer_stock - amount
+    const { error: stockError } = await supabase
+      .from('organizations')
+      .update({ flyer_stock: newStock })
+      .eq('id', organization.id)
+
+    setOrganization({ ...organization, flyer_stock: stockError ? organization.flyer_stock : newStock })
+    setIssueMemberId('')
+    setIssueAmount('')
+    setIssueMessage(
+      stockError
+        ? 'Flyer wurden ausgegeben, Gesamtbestand konnte aber nicht aktualisiert werden: ' + stockError.message
+        : 'Flyer wurden ausgegeben.'
+    )
+  }
+
+  async function handleSaveStock(e: React.FormEvent) {
+    e.preventDefault()
+    if (!organization || stockInput === '') return
+
+    const newStock = Number(stockInput)
+    const { error } = await supabase
+      .from('organizations')
+      .update({ flyer_stock: newStock })
+      .eq('id', organization.id)
+
+    if (error) {
+      setStockMessage('Fehler: ' + error.message)
     } else {
-      setIssueMemberId('')
-      setIssueAmount('')
-      setIssueMessage('Flyer wurden ausgegeben.')
+      setOrganization({ ...organization, flyer_stock: newStock })
+      setEditingStock(false)
+      setStockMessage('')
     }
   }
 
@@ -156,6 +197,60 @@ export default function Home() {
                   {conversationsHeld === 1 ? '' : 'e'} geführt
                 </p>
               </div>
+
+              {role === 'organizer' && (
+                <div className="rounded-xl bg-muted p-4">
+                  <p className="text-xs font-medium text-muted-foreground">Flyer-Gesamtbestand</p>
+                  {editingStock ? (
+                    <form onSubmit={handleSaveStock} className="mt-1 flex gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        autoFocus
+                        aria-label="Neuer Flyer-Gesamtbestand"
+                        value={stockInput}
+                        onChange={(e) => setStockInput(e.target.value)}
+                        required
+                        className="w-24 rounded-lg border border-border px-3 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                      />
+                      <button
+                        type="submit"
+                        className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-on-primary hover:bg-primary-hover"
+                      >
+                        Speichern
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingStock(false)}
+                        className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-card"
+                      >
+                        Abbrechen
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="text-2xl font-bold text-foreground">
+                        {organization?.flyer_stock ?? 0}
+                      </span>
+                      <button
+                        onClick={() => {
+                          setStockInput(String(organization?.flyer_stock ?? 0))
+                          setEditingStock(true)
+                        }}
+                        className="flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-hover"
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                        Bestand korrigieren
+                      </button>
+                    </div>
+                  )}
+                  {stockMessage && (
+                    <p role="alert" className="mt-1 text-xs text-destructive">
+                      {stockMessage}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {role === 'organizer' && (
                 <div>
