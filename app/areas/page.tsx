@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { Session } from '@supabase/supabase-js'
 import type { Geometry } from 'geojson'
+import { Printer } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
 import { sleep, geocodeAddress } from '@/lib/geo'
 
@@ -273,6 +274,16 @@ export default function Areas() {
             <MapView tasks={withCoords} areas={areas} />
           </div>
         ) : null}
+
+        {areas.some((a) => a.boundary) && (
+          <Link
+            href="/areas/print"
+            className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary-hover"
+          >
+            <Printer size={14} aria-hidden="true" />
+            Als Plakat drucken (DIN A0)
+          </Link>
+        )}
 
         {areas.some((a) => a.boundary) && (
           <div className="mt-2 flex flex-wrap gap-3">

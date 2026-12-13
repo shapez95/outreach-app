@@ -7,6 +7,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.heat'
 import { MapPin, Flame } from '@phosphor-icons/react'
+import { STATUS_LABELS, STATUS_COLORS, AREA_COLORS } from '@/lib/mapStatus'
 
 type Task = {
   id: string
@@ -23,24 +24,6 @@ type Area = {
   name: string
   boundary: object | null
 }
-
-const STATUS_LABELS: Record<string, string> = {
-  vorschlag: 'Vorschlag',
-  offen: 'Offen',
-  in_bearbeitung: 'In Bearbeitung',
-  zur_pruefung: 'Zur Prüfung',
-  erledigt: 'Bestätigt',
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  vorschlag: '#9333ea',
-  offen: '#6b7280',
-  in_bearbeitung: '#d97706',
-  zur_pruefung: '#2563eb',
-  erledigt: '#059669',
-}
-
-const AREA_COLORS = ['#0d9488', '#c2410c', '#7c3aed', '#be123c', '#0369a1', '#4d7c0f']
 
 const ERLEDIGT_HATCH_PATTERN_ID = 'erledigt-hatch-pattern'
 
@@ -216,6 +199,30 @@ function HeatmapToggle({ enabled, onToggle }: { enabled: boolean; onToggle: () =
   )
 }
 
+function FitBounds({ areas, tasks }: { areas: Area[]; tasks: Task[] }) {
+  const map = useMap()
+
+  useEffect(() => {
+    const bounds = L.latLngBounds([])
+    areas
+      .filter((a) => a.boundary)
+      .forEach((a) => {
+        bounds.extend(L.geoJSON(a.boundary as GeoJSONType).getBounds())
+      })
+    tasks
+      .filter((t) => t.lat != null && t.lng != null)
+      .forEach((t) => {
+        bounds.extend([t.lat as number, t.lng as number])
+      })
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [24, 24] })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map])
+
+  return null
+}
+
 export default function MapView({
   tasks,
   areas = [],
@@ -223,6 +230,7 @@ export default function MapView({
   pendingPoint,
   autoLocate,
   initialZoom,
+  fitAll,
 }: {
   tasks: Task[]
   areas?: Area[]
@@ -230,6 +238,7 @@ export default function MapView({
   pendingPoint?: [number, number] | null
   autoLocate?: boolean
   initialZoom?: number
+  fitAll?: boolean
 }) {
   const [myLocation, setMyLocation] = useState<[number, number] | null>(null)
   const [showHeatmap, setShowHeatmap] = useState(false)
@@ -249,6 +258,7 @@ export default function MapView({
     <>
     <HatchDefs />
     <MapContainer center={center} zoom={initialZoom ?? 13} style={{ height: '100%', width: '100%' }}>
+      {fitAll && <FitBounds areas={areas} tasks={tasks} />}
       {autoLocate && <AutoLocate onLocate={setMyLocation} />}
       <LocateControl onLocate={setMyLocation} />
       {erledigtPoints.length > 0 && (

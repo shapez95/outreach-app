@@ -233,7 +233,11 @@ export default function Tasks() {
       setFlyersReceived((issuances ?? []).reduce((sum, i) => sum + i.amount, 0))
       setFlyersPlaced(
         loadedTasks
-          .filter((t) => t.assigned_to === session.session!.user.id)
+          .filter(
+            (t) =>
+              t.assigned_to === session.session!.user.id &&
+              (t.status === 'zur_pruefung' || t.status === 'erledigt')
+          )
           .reduce((sum, t) => sum + t.flyer_count, 0)
       )
     }
